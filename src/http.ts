@@ -1,3 +1,6 @@
+/** Default wait between requests (`--request-interval-ms`). */
+export const DEFAULT_REQUEST_INTERVAL_MS = 250;
+
 const READER_COOKIE = "night=0";
 const IMAGE_REFERER = "https://tw.linovelib.com/";
 
@@ -105,7 +108,7 @@ function createThrottledFetch<T>(
   fetchValue: (url: string) => Promise<T>,
   options: ThrottledFetchHtmlOptions = {},
 ): (url: string) => Promise<T> {
-  const intervalMs = options.intervalMs ?? 250;
+  const intervalMs = options.intervalMs ?? DEFAULT_REQUEST_INTERVAL_MS;
   const now = options.now ?? Date.now;
   const sleep = options.sleep ?? defaultSleep;
   let nextAllowedAt = 0;
