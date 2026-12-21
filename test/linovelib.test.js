@@ -182,9 +182,9 @@ test("formatEpubFileName prefixes the volume title with Linovelib ids", () => {
       1,
       "2013",
       "72288",
-      "無職轉生 ～到了異世界就拿出真本事～ 1 幼年期",
+      "測試書名 1 測試卷名",
     ),
-    "001 無職轉生 ～到了異世界就拿出真本事～ 1 幼年期 2013-72288.epub",
+    "001 測試書名 1 測試卷名 2013-72288.epub",
   );
   assert.equal(
     formatEpubFileName(12, "2013", "72288", 'A<B>:"C"'),
@@ -241,7 +241,7 @@ test("extractCatalogChapters reads chapter links in catalog order", async () => 
       url: "https://tw.linovelib.com/novel/2013/72034.html",
     },
     {
-      title: "第一話「難道是：異世界」",
+      title: "第一話「測試章名一」",
       url: "https://tw.linovelib.com/novel/2013/72035.html",
     },
   ]);
@@ -258,7 +258,7 @@ test("extractCatalogVolumes groups catalog chapters by physical volume", async (
   assert.equal(volumes[0].volumeId, "72033");
   assert.equal(
     volumes[0].title,
-    "無職轉生 ～到了異世界就拿出真本事～ 1 幼年期",
+    "測試書名 1 測試卷名",
   );
   assert.equal(
     volumes[0].url,
@@ -282,7 +282,7 @@ test("extractCatalogVolumes groups catalog chapters by physical volume", async (
     },
     {
       kind: "resolved",
-      title: "第一話「難道是：異世界」",
+      title: "第一話「測試章名一」",
       url: "https://tw.linovelib.com/novel/2013/72035.html",
     },
   ]);
@@ -290,11 +290,11 @@ test("extractCatalogVolumes groups catalog chapters by physical volume", async (
   assert.equal(volumes[1].volumeId, "72048");
   assert.equal(
     volumes[1].title,
-    "無職轉生 ～到了異世界就拿出真本事～ 2 少年期 家庭教師篇",
+    "測試書名 2 測試卷名二",
   );
   assert.deepEqual(volumes[1].chapters[2], {
     kind: "unresolved",
-    title: "第一話「大小姐的暴力」",
+    title: "第一話「測試章名二」",
     rawHref: "javascript:cid(1)",
   });
 });
@@ -304,8 +304,8 @@ test("extractVolumePageChapters reads complete links from a volume page", () => 
     <div class="catalog-volume">
       <ul class="module-content">
         <li class="chapter-li jsChapter"><a href="/novel/2013/72049.html"><span class="chapter-title">序章</span></a></li>
-        <li class="chapter-li jsChapter"><a href="/novel/2013/72050.html"><span class="chapter-title">第一話「大小姐的暴力」</span></a></li>
-        <li class="chapter-li jsChapter"><a href="/novel/2013/72051.html"><span class="chapter-title">第二話「自導自演」</span></a></li>
+        <li class="chapter-li jsChapter"><a href="/novel/2013/72050.html"><span class="chapter-title">第一話「測試章名二」</span></a></li>
+        <li class="chapter-li jsChapter"><a href="/novel/2013/72051.html"><span class="chapter-title">第二話「測試章名三」</span></a></li>
       </ul>
     </div>
   `;
@@ -323,12 +323,12 @@ test("extractVolumePageChapters reads complete links from a volume page", () => 
       },
       {
         kind: "resolved",
-        title: "第一話「大小姐的暴力」",
+        title: "第一話「測試章名二」",
         url: "https://tw.linovelib.com/novel/2013/72050.html",
       },
       {
         kind: "resolved",
-        title: "第二話「自導自演」",
+        title: "第二話「測試章名三」",
         url: "https://tw.linovelib.com/novel/2013/72051.html",
       },
     ],
@@ -340,11 +340,11 @@ test("downloadCatalogVolumes resolves catalog placeholders from the volume page"
     <div class="catalog-volume">
       <ul class="volume-chapters">
         <li class="chapter-bar chapter-li"><a href="/novel/2013/vol_72048.html">
-          <h3>無職轉生 ～到了異世界就拿出真本事～ 2 少年期 家庭教師篇</h3>
+          <h3>測試書名 2 測試卷名二</h3>
         </a></li>
         <li class="chapter-li jsChapter"><a href="/novel/2013/72049.html"><span class="chapter-index">序章</span></a></li>
-        <li class="chapter-li jsChapter"><a href="javascript:cid(1)"><span class="chapter-index">第一話「大小姐的暴力」</span></a></li>
-        <li class="chapter-li jsChapter"><a href="/novel/2013/72051.html"><span class="chapter-index">第二話「自導自演」</span></a></li>
+        <li class="chapter-li jsChapter"><a href="javascript:cid(1)"><span class="chapter-index">第一話「測試章名二」</span></a></li>
+        <li class="chapter-li jsChapter"><a href="/novel/2013/72051.html"><span class="chapter-index">第二話「測試章名三」</span></a></li>
       </ul>
     </div>
   `;
@@ -352,8 +352,8 @@ test("downloadCatalogVolumes resolves catalog placeholders from the volume page"
     <div class="catalog-volume">
       <ul class="module-content">
         <li class="chapter-li jsChapter"><a href="/novel/2013/72049.html"><span class="chapter-title">序章</span></a></li>
-        <li class="chapter-li jsChapter"><a href="/novel/2013/72050.html"><span class="chapter-title">第一話「大小姐的暴力」</span></a></li>
-        <li class="chapter-li jsChapter"><a href="/novel/2013/72051.html"><span class="chapter-title">第二話「自導自演」</span></a></li>
+        <li class="chapter-li jsChapter"><a href="/novel/2013/72050.html"><span class="chapter-title">第一話「測試章名二」</span></a></li>
+        <li class="chapter-li jsChapter"><a href="/novel/2013/72051.html"><span class="chapter-title">第二話「測試章名三」</span></a></li>
       </ul>
     </div>
   `;
@@ -700,13 +700,13 @@ test("downloadCatalogVolumes rejects volumes that remain unresolved after checki
               : `
                 <div class="catalog-volume">
                   <ul class="module-content">
-                    <li class="chapter-li jsChapter"><a href="javascript:cid(1)"><span class="chapter-title">第一話「大小姐的暴力」</span></a></li>
+                    <li class="chapter-li jsChapter"><a href="javascript:cid(1)"><span class="chapter-title">第一話「測試章名二」</span></a></li>
                   </ul>
                 </div>
               `,
         },
       ),
-    /volume 72048 has unresolved catalog chapters: 第一話「大小姐的暴力」 \(javascript:cid\(1\)\)/,
+    /volume 72048 has unresolved catalog chapters: 第一話「測試章名二」 \(javascript:cid\(1\)\)/,
   );
 });
 
@@ -718,7 +718,7 @@ test("createVolumeEpubFiles renders a valid EPUB file set for a volume", async (
 
   const files = createVolumeEpubFiles({
     bookId: "2013",
-    title: "無職轉生 ～到了異世界就拿出真本事～ 1 幼年期",
+    title: "測試書名 1 測試卷名",
     identifier: "linovelib-2013-72033",
     chapters: [
       {
@@ -737,7 +737,7 @@ test("createVolumeEpubFiles renders a valid EPUB file set for a volume", async (
   assert.match(byPath.get("OEBPS/chapters/chapter-001.xhtml").content, /序章/);
   assert.match(
     byPath.get("OEBPS/chapters/chapter-001.xhtml").content,
-    /本人現年三十四歲/,
+    /測試段落一/,
   );
 });
 
@@ -749,7 +749,7 @@ test("createVolumeEpubFiles embeds downloaded illustration assets", async () => 
 
   const files = createVolumeEpubFiles({
     bookId: "2013",
-    title: "無職轉生 ～到了異世界就拿出真本事～ 1 幼年期",
+    title: "測試書名 1 測試卷名",
     identifier: "linovelib-2013-72033",
     chapters: [
       {
@@ -789,11 +789,11 @@ test("createVolumeEpubFiles preserves intended blank lines in chapter output", a
 
   const files = createVolumeEpubFiles({
     bookId: "2013",
-    title: "無職轉生 ～到了異世界就拿出真本事～ 1 幼年期",
+    title: "測試書名 1 測試卷名",
     identifier: "linovelib-2013-72033",
     chapters: [
       {
-        title: "第一話「難道是：異世界」",
+        title: "第一話「測試章名一」",
         pages: [page],
       },
     ],
@@ -802,7 +802,7 @@ test("createVolumeEpubFiles preserves intended blank lines in chapter output", a
   const byPath = new Map(files.map((file) => [file.path, file]));
   assert.match(
     byPath.get("OEBPS/chapters/chapter-001.xhtml").content,
-    /<p>「啊──嗚啊──」<\/p>\s*<br \/>\s*<p>腦袋裡雖然這樣想，然而口中卻發出分不清是呻吟還是喘氣的聲音。<\/p>/,
+    /<p>測試段落二<\/p>\s*<br \/>\s*<p>測試段落三<\/p>/,
   );
 });
 
@@ -814,7 +814,7 @@ test("createVolumeEpubFiles leaves a placeholder and source link for missing ima
 
   const files = createVolumeEpubFiles({
     bookId: "2013",
-    title: "無職轉生 ～到了異世界就拿出真本事～ 1 幼年期",
+    title: "測試書名 1 測試卷名",
     identifier: "linovelib-2013-72033",
     chapters: [
       {
