@@ -5,7 +5,11 @@ import {
   extractCatalogVolumes,
   extractVolumePageChapters,
 } from "./catalog.js";
-import { createThrottledFetchHtml, fetchLinovelHtml } from "./http.js";
+import {
+  createThrottledFetchHtml,
+  DEFAULT_REQUEST_INTERVAL_MS,
+  fetchLinovelHtml,
+} from "./http.js";
 import { walkPagesFrom, shouldContinueChapter } from "./navigation.js";
 import { createReaderRulesLoader } from "./reader-rules.js";
 import {
@@ -36,11 +40,21 @@ export {
   createLinovelHeaders,
   createThrottledFetchBinary,
   createThrottledFetchHtml,
+  DEFAULT_REQUEST_INTERVAL_MS,
   fetchLinovelBinary,
   fetchLinovelHtml,
 } from "./http.js";
-export { walkPagesFrom, shouldContinueChapter } from "./navigation.js";
-export { parseChapterPage } from "./page.js";
+export {
+  DEFAULT_TRUNCATED_PAGE_RETRY_DELAYS_MS,
+  shouldContinueChapter,
+  suggestRequestIntervalMs,
+  walkPagesFrom,
+} from "./navigation.js";
+export {
+  isTruncatedReaderPage,
+  parseChapterPage,
+  TruncatedReaderPageError,
+} from "./page.js";
 export {
   createReaderRulesLoader,
   findReaderScriptUrls,
@@ -61,6 +75,7 @@ export type {
   FetchHtml,
   LinovelDeps,
   ReadParams,
+  TruncatedPageRetryOptions,
   VolumeChapterResult,
 } from "./types.js";
 export type {
@@ -88,6 +103,8 @@ export async function downloadBook(
     fetchHtml,
     loadReaderRules: createReaderRulesLoader(fetchHtml),
     maxPages: input.maxPages,
+    truncatedPageRetry: deps.truncatedPageRetry,
+    requestIntervalMs: input.requestIntervalMs ?? DEFAULT_REQUEST_INTERVAL_MS,
   });
 }
 
@@ -102,6 +119,8 @@ export async function downloadChapter(
     fetchHtml,
     loadReaderRules: createReaderRulesLoader(fetchHtml),
     maxPages: input.maxPages,
+    truncatedPageRetry: deps.truncatedPageRetry,
+    requestIntervalMs: input.requestIntervalMs ?? DEFAULT_REQUEST_INTERVAL_MS,
     shouldContinue: shouldContinueChapter(input.chapterId),
   });
 }
@@ -147,6 +166,8 @@ export async function* streamCatalogVolumes(
       fetchHtml,
       loadReaderRules,
       maxPages: input.maxPages,
+      truncatedPageRetry: deps.truncatedPageRetry,
+      requestIntervalMs: input.requestIntervalMs ?? DEFAULT_REQUEST_INTERVAL_MS,
     });
   }
 }
@@ -312,6 +333,6 @@ function resolveFetchHtml(
   }
 
   return createThrottledFetchHtml(fetchLinovelHtml, {
-    intervalMs: input.requestIntervalMs ?? 250,
+    intervalMs: input.requestIntervalMs ?? DEFAULT_REQUEST_INTERVAL_MS,
   });
 }

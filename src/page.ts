@@ -10,6 +10,10 @@ export function parseChapterPage(html: string, pageUrl: string, rules: ReaderRul
     throw new Error(`degraded reader page: ${pageUrl}`);
   }
 
+  if (isTruncatedReaderPage(html)) {
+    throw new TruncatedReaderPageError(pageUrl);
+  }
+
   if (!rules) {
     throw new ReaderRulesError(`no rules were given for ${pageUrl}`);
   }
@@ -134,6 +138,42 @@ function appendBlank(lines: string[]): void {
   if (lines.length > 0 && lines.at(-1) !== "") {
     lines.push("");
   }
+}
+
+/**
+ * Thrown for the cut-down chapter page the site serves (with HTTP 200) when it
+ * is being requested too often: the whole page is squeezed into a single
+ * `<p>` with `<br>` line breaks, cut off after about 1000 characters and with
+ * its illustrations dropped.
+ */
+export class TruncatedReaderPageError extends Error {
+  readonly url: string;
+
+  constructor(url: string, message = `truncated reader page: ${url}`) {
+    super(message);
+    this.name = "TruncatedReaderPageError";
+    this.url = url;
+  }
+}
+
+/**
+ * Detects the truncated page variant. A full page puts every line in its own
+ * `<p>` (blank lines are `<br>` siblings between them); the truncated variant
+ * has exactly one `<p>` with text, holding the lines separated by `<br>`.
+ */
+export function isTruncatedReaderPage(html: string): boolean {
+  const $ = cheerio.load(html);
+  const content = $("#acontent").first();
+  if (content.length === 0) {
+    return false;
+  }
+
+  const paragraphs = content
+    .find("p")
+    .toArray()
+    .filter((paragraph) => normalizeDomText($(paragraph).text()) !== "");
+
+  return paragraphs.length === 1 && $(paragraphs[0]!).find("br").length > 0;
 }
 
 export function isDegradedReaderPage(html: string): boolean {
