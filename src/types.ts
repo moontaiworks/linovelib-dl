@@ -1,3 +1,5 @@
+import type { LoadReaderRules } from "./reader-rules.js";
+
 export const DEFAULT_BASE_URL = "https://tw.linovelib.com";
 
 export interface CatalogChapter {
@@ -74,6 +76,8 @@ export interface LinovelDeps {
 
 export interface WalkPagesOptions {
   fetchHtml: FetchHtml;
+  /** Shared rules loader; pass one per run so the reader script is fetched once. */
+  loadReaderRules?: LoadReaderRules;
   maxPages?: number;
   shouldContinue?: (page: ChapterPage) => boolean;
 }
