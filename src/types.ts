@@ -72,6 +72,7 @@ export type FetchHtml = (url: string) => Promise<string>;
 
 export interface LinovelDeps {
   fetchHtml: FetchHtml;
+  truncatedPageRetry?: TruncatedPageRetryOptions;
 }
 
 export interface WalkPagesOptions {
@@ -80,6 +81,17 @@ export interface WalkPagesOptions {
   loadReaderRules?: LoadReaderRules;
   maxPages?: number;
   shouldContinue?: (page: ChapterPage) => boolean;
+  truncatedPageRetry?: TruncatedPageRetryOptions;
+  /** The interval in use, quoted when suggesting a longer one. */
+  requestIntervalMs?: number;
+}
+
+export interface TruncatedPageRetryOptions {
+  /** Wait before each re-fetch of a truncated page; the length caps the retries. */
+  delaysMs?: number[];
+  sleep?: (ms: number) => Promise<void>;
+  /** Receives the retry notices; defaults to stderr. */
+  log?: (message: string) => void;
 }
 
 export interface DownloadBookInput {
