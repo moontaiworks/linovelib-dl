@@ -14,13 +14,16 @@ import {
   walkPagesFrom,
 } from "../dist/index.js";
 
-// Fixtures under test/fixtures are real tw.linovelib.com pages (book 2848)
-// whose paragraphs were cut to their first six characters. HTML structure,
-// ReadParams, paragraph count and the server-side shuffled order are kept.
+// Fixtures under test/fixtures keep the HTML structure, ReadParams, paragraph
+// count, empty paragraphs, image positions and server-side shuffled order of
+// tw.linovelib.com pages (book 2848), but every paragraph is replaced by a
+// made-up placeholder "Paragraph NNN", numbered by its position in the served
+// HTML, and titles, author and meta are placeholders too. Test data must never
+// contain novel text from the site (see AGENTS.md).
 // *.expected.txt hold the visible paragraph order: 2848-142749.expected.txt
-// was taken from headless Chromium rendering the live page, and
-// 2848-142749.seed-changed.expected.txt from running the site's own reader
-// script with the seed constants of reader-rules-seed-changed.js.txt.
+// matches headless Chromium rendering the live page, and
+// 2848-142749.seed-changed.expected.txt comes from running the site's own
+// reader script with the seed constants of reader-rules-seed-changed.js.txt.
 const fixture = (name) =>
   readFile(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const expectedLines = async (name) =>
@@ -54,9 +57,10 @@ test("parseChapterPage restores the paragraph order a browser shows", async () =
   const page = parseChapterPage(await fixture("2848-142749.html"), PAGE_URL, rules);
 
   assert.deepEqual(visibleOrder(page), await expectedLines("2848-142749.expected.txt"));
-  // The line reported in #161: the paragraph after 「我說，高月同學！下次跟我聊聊…」
-  const index = page.lines.indexOf("「我說，高月");
-  assert.equal(page.lines[index + 1], "佐佐木同學輕");
+  // The spot reported in #161: the last fixed paragraph is followed by the
+  // 86th served paragraph, as the browser shows it.
+  const index = page.lines.indexOf("Paragraph 020");
+  assert.equal(page.lines[index + 1], "Paragraph 086");
 });
 
 test("a changed seed in the reader script is read and used to restore", async () => {
