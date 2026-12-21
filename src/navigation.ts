@@ -1,4 +1,5 @@
-import { parseChapterPage } from "./page.js";
+import { isDegradedReaderPage, parseChapterPage } from "./page.js";
+import { createReaderRulesLoader } from "./reader-rules.js";
 import { ChapterPage, WalkPagesOptions } from "./types.js";
 
 export async function* walkPagesFrom(
@@ -7,6 +8,7 @@ export async function* walkPagesFrom(
 ): AsyncGenerator<ChapterPage> {
   const maxPages = options.maxPages ?? Number.POSITIVE_INFINITY;
   const visited = new Set<string>();
+  const loadReaderRules = options.loadReaderRules ?? createReaderRulesLoader(options.fetchHtml);
   let currentUrl: string | null = startUrl;
 
   for (let count = 0; currentUrl && count < maxPages; count++) {
@@ -20,7 +22,12 @@ export async function* walkPagesFrom(
       throw new Error(`fetchHtml did not return HTML for ${currentUrl}`);
     }
 
-    const page = parseChapterPage(html, currentUrl);
+    if (isDegradedReaderPage(html)) {
+      throw new Error(`degraded reader page: ${currentUrl}`);
+    }
+
+    const rules = await loadReaderRules(html, currentUrl);
+    const page = parseChapterPage(html, currentUrl, rules);
     yield page;
 
     if (options.shouldContinue && !options.shouldContinue(page)) {

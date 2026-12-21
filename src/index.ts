@@ -7,6 +7,7 @@ import {
 } from "./catalog.js";
 import { createThrottledFetchHtml, fetchLinovelHtml } from "./http.js";
 import { walkPagesFrom, shouldContinueChapter } from "./navigation.js";
+import { createReaderRulesLoader } from "./reader-rules.js";
 import {
   DownloadBookInput,
   DownloadChapterInput,
@@ -40,6 +41,13 @@ export {
 } from "./http.js";
 export { walkPagesFrom, shouldContinueChapter } from "./navigation.js";
 export { parseChapterPage } from "./page.js";
+export {
+  createReaderRulesLoader,
+  findReaderScriptUrls,
+  parseReaderRules,
+  ReaderRulesError,
+} from "./reader-rules.js";
+export type { LoadReaderRules, ReaderRules } from "./reader-rules.js";
 export type {
   CatalogChapter,
   CatalogVolume,
@@ -78,6 +86,7 @@ export async function downloadBook(
 
   return collectPages(input.bookId, chapters[0]!.url, {
     fetchHtml,
+    loadReaderRules: createReaderRulesLoader(fetchHtml),
     maxPages: input.maxPages,
   });
 }
@@ -91,6 +100,7 @@ export async function downloadChapter(
 
   return collectPages(input.bookId, startUrl, {
     fetchHtml,
+    loadReaderRules: createReaderRulesLoader(fetchHtml),
     maxPages: input.maxPages,
     shouldContinue: shouldContinueChapter(input.chapterId),
   });
@@ -129,10 +139,13 @@ export async function* streamCatalogVolumes(
     );
   }
 
+  const loadReaderRules = createReaderRulesLoader(fetchHtml);
+
   for (const volume of selectedVolumes) {
     const resolvedVolume = await resolveCatalogVolume(volume, fetchHtml);
     yield downloadVolumeFromEntryPoint(input.bookId, resolvedVolume, {
       fetchHtml,
+      loadReaderRules,
       maxPages: input.maxPages,
     });
   }
