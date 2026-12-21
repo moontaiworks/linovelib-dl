@@ -1,18 +1,23 @@
 import * as cheerio from "cheerio";
 import { decodeHtml } from "./html.js";
 import { restoreParagraphOrder } from "./obfuscation.js";
+import { ReaderRules, ReaderRulesError } from "./reader-rules.js";
 import { absolutizeUrl } from "./html.js";
 import { ChapterPage, ContentNode, ReadParams } from "./types.js";
 
-export function parseChapterPage(html: string, pageUrl: string): ChapterPage {
+export function parseChapterPage(html: string, pageUrl: string, rules: ReaderRules): ChapterPage {
   if (isDegradedReaderPage(html)) {
     throw new Error(`degraded reader page: ${pageUrl}`);
+  }
+
+  if (!rules) {
+    throw new ReaderRulesError(`no rules were given for ${pageUrl}`);
   }
 
   const $ = cheerio.load(html);
   const readParams = parseReadParams($);
   const nodes = parseContentNodes($);
-  const restoredNodes = restoreParagraphOrder(nodes, readParams.chapterid);
+  const restoredNodes = restoreParagraphOrder(nodes, readParams.chapterid, rules);
   const content = absolutizeContentUrls(restoredNodes, pageUrl);
   const lines = extractTextLines(content);
 
@@ -131,7 +136,7 @@ function appendBlank(lines: string[]): void {
   }
 }
 
-function isDegradedReaderPage(html: string): boolean {
+export function isDegradedReaderPage(html: string): boolean {
   return html.includes("內容加載失敗") || html.includes("暫不支持電腦端閱讀");
 }
 
