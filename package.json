@@ -1,41 +1,91 @@
 {
   "name": "@moontaiworks/linovelib-dl",
-  "version": "0.0.0",
-  "type": "module",
-  "publishConfig": {
-    "access": "public",
-    "tag": "latest",
-    "provenance": true
-  },
-  "files": [
-    "dist"
+  "version": "1.1.2",
+  "description": "Download novels from tw.linovelib.com as one EPUB per volume, with a resumable local cache",
+  "keywords": [
+    "linovelib",
+    "epub",
+    "light-novel",
+    "downloader",
+    "cli"
   ],
-  "homepage": "https://moontaiworks.github.io/linovelib-dl/",
-  "bugs": {
-    "url": "https://github.com/moontaiworks/linovelib-dl/issues"
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/moontaiworks/linovelib-dl.git"
   },
+  "homepage": "https://github.com/moontaiworks/linovelib-dl#readme",
+  "bugs": {
+    "url": "https://github.com/moontaiworks/linovelib-dl/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.30.1",
   "bin": {
-    "linovelib-dl": "./dist/cli.js"
+    "linovelib-dl": "./dist/src/cli/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist/src"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "check": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.json && node --test"
+    "build": "pnpm clean && tsc -p tsconfig.build.json",
+    "clean": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "epub:check": "node scripts/check-epub.ts",
+    "fixture:anonymize": "node scripts/anonymize-fixture.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint \"{src,test,scripts}/**/*.ts\" \"*.{js,mjs,ts}\"",
+    "lint:fix": "eslint \"{src,test,scripts}/**/*.ts\" \"*.{js,mjs,ts}\" --fix",
+    "live:check": "node scripts/live-check.ts",
+    "package:check": "node scripts/check-package.ts && npm pack --dry-run",
+    "prepack": "pnpm build",
+    "prepare": "simple-git-hooks",
+    "release": "release-it --ci",
+    "release:dry-run": "release-it --ci --dry-run",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm package:check"
   },
-  "devDependencies": {
-    "@semantic-release/changelog": "^6.0.3",
-    "@semantic-release/git": "^10.0.1",
-    "@types/node": "^26.1.1",
-    "conventional-changelog-conventionalcommits": "^10.2.1",
-    "semantic-release": "^25.0.3",
-    "typescript": "^5.8.3"
+  "simple-git-hooks": {
+    "commit-msg": "pnpm exec commitlint --edit \"$1\""
   },
   "dependencies": {
     "cheerio": "^1.2.0",
-    "yazl": "^3.3.1"
+    "commander": "^15.1.0",
+    "domhandler": "^5.0.3",
+    "fflate": "^0.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@release-it/conventional-changelog": "^12.0.2",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-import-x": "^4.20.4",
+    "eslint-plugin-perfectionist": "^5.14.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "release-it": "^21.3.0",
+    "simple-git-hooks": "^2.14.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
   }
 }

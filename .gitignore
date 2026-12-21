@@ -1,3 +1,5 @@
-*.local
-dist/
 node_modules/
+dist/
+coverage/
+*.local
+.epubcheck/
