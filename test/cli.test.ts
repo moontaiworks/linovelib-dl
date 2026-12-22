@@ -88,6 +88,37 @@ describe("cli", () => {
     );
   });
 
+  it("keeps the commands and options the README documents", async () => {
+    const site = await sampleSite();
+    const options = async (...command: string[]): Promise<string[]> => {
+      const { code, stdout } = await cli(site, ...command, "--help");
+      expect(code).toBe(0);
+      return [...stdout.matchAll(/^ {2}(?:-\w, )?(--[a-z-]+)/gm)].map(
+        (match) => match[1] ?? "",
+      );
+    };
+    expect(await options()).toEqual([
+      "--version",
+      "--cache-dir",
+      "--user-agent",
+      "--verbose",
+      "--quiet",
+      "--help",
+    ]);
+    expect(await options("info")).toEqual(["--json", "--help"]);
+    expect(await options("download")).toEqual([
+      "--volumes",
+      "--out",
+      "--interval",
+      "--force",
+      "--json",
+      "--help",
+    ]);
+    expect(await options("cache", "ls")).toEqual(["--json", "--help"]);
+    expect(await options("cache", "clean")).toEqual(["--all", "--help"]);
+    expect(site.requests).toEqual([]);
+  });
+
   it("exits with 2 and a hint on bad input", async () => {
     const site = await sampleSite();
     const result = await cli(
