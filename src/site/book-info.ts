@@ -38,20 +38,18 @@ export function parseBookInfo(
     meta("og:novel:book_name") ?? meta("og:title") ?? text(".book-title");
   if (title) info.title = title;
 
-  const author =
-    meta("og:novel:author") ??
-    text(".book-rand-a a, .authorname a, .au-name a");
+  const author = meta("og:novel:author") ?? text(".authorname a");
   if (author) info.author = author;
 
   const description = parseDescription($) ?? meta("og:description");
   if (description) info.description = description;
 
-  const cover =
-    meta("og:image") ?? $(".book-cover img, .book-img img").first().attr("src");
+  const cover = meta("og:image") ?? $("img.book-cover").first().attr("src");
   if (cover) info.coverUrl = new URL(cover, pageUrl).href;
 
-  const status =
-    meta("og:novel:status") ?? text(".book-status, .book-label .state");
+  // `.book-status` is the "last updated" line, which names the newest chapter,
+  // not the status.
+  const status = meta("og:novel:status");
   if (status) {
     if (/完結|完本|已完/.test(status)) info.status = "completed";
     else if (/連載|连载/.test(status)) info.status = "ongoing";
@@ -66,6 +64,8 @@ function parseDescription($: cheerio.CheerioAPI): string | undefined {
     return undefined;
   }
 
+  // The same box lists the book's other names and a "more" button.
+  node.find("aside, .book-summary-more").remove();
   node.find("br").replaceWith("\n");
   const lines = node
     .text()
