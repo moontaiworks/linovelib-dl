@@ -121,7 +121,8 @@ export function anonymize(html: string, type: PageType): string {
  * Names also hide outside text nodes: in comments, in inline scripts and in
  * attributes such as links to `/author/<name>`. Everything written in CJK
  * there is replaced, plain or percent-encoded, except what the parsers and
- * ReadParams handling need.
+ * ReadParams handling need. Author links and the ids of readers who left
+ * comments are replaced whatever they look like.
  */
 function anonymizeHiddenText($: cheerio.CheerioAPI): void {
   const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
@@ -141,7 +142,15 @@ function anonymizeHiddenText($: cheerio.CheerioAPI): void {
     if (!isTag(element)) return;
     for (const { name, value } of element.attributes) {
       if (/:status$/.test($(element).attr("property") ?? "")) continue;
-      const plain = value.replace(encoded, "placeholder");
+      const plain = value
+        .replace(encoded, "placeholder")
+        // Names in any script, and ids of the site's users.
+        .replace(
+          /((?:author|illustrator)article\/)[^/?#]+(?=\.html)/g,
+          "$1placeholder",
+        )
+        .replace(/(\/avatar\/)\d+\/\d+/g, (_, path: string) => `${path}0/0`)
+        .replace(/(\/reviewshow_)\d+/g, (_, path: string) => `${path}0`);
       if (cjk.test(plain)) {
         $(element).attr(
           name,

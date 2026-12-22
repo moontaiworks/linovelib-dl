@@ -67,10 +67,12 @@ describe("anonymize-fixture", () => {
        <meta property="og:novel:status" content="連載"></head>
        <body><!-- 某書 --><a href="/author/某人.html" data-name="某書">某人</a>
        <a href="/tag/%E6%9F%90%E6%A8%99%E7%B1%A4.html">某標籤</a>
+       <a href="/illustratorarticle/Some-Name.html">Some-Name</a>
+       <img src="/files/system/avatar/12/12345.jpg?v=2">
        <img src="/files/42.jpg"><script>var name = "某書";</script></body>`,
       "info",
     );
-    expect(output).not.toMatch(/某|%E6/);
+    expect(output).not.toMatch(/某|%E6|Some-Name|12345/);
     expect(output).toContain("/author/placeholder.html");
     expect(output).toContain("/tag/placeholder.html");
     expect(output).toContain('content="連載"');
