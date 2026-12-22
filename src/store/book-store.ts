@@ -97,6 +97,13 @@ export class BookStore {
     return join(this.dir, "images", file);
   }
 
+  /** Source URLs of every image downloaded so far. */
+  imageUrls(): string[] {
+    return Object.entries(this.manifest.images).flatMap(([url, record]) =>
+      record.status === "ok" ? [url] : [],
+    );
+  }
+
   /** Loads every stored page of a chapter, in page order. */
   async loadPages(chapterId: string): Promise<ChapterPage[]> {
     const dir = join(this.dir, "pages", chapterId);

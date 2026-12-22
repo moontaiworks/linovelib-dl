@@ -50,12 +50,15 @@ CI never talks to the site. On a machine that can reach it:
 ```sh
 pnpm live:check <book> [volumes]
 node scripts/measure-pacing.ts <book>
+node scripts/measure-pacing.ts <book> --host image --cache-dir <dir>
 ```
 
 `live:check` downloads into a temporary cache and validates the result.
-`measure-pacing.ts` finds how fast the text host can be asked before it
-starts limiting requests; its result sets the defaults in
-`src/transport/policies.ts`. The `Live site check` workflow runs the same
+`measure-pacing.ts` finds how fast the text host or the image host can be asked
+before it starts limiting requests; its result sets the defaults in
+`src/transport/policies.ts`. With `--cache-dir` it reuses the catalog and the
+image list of an earlier download. Run it last: once the site limits a machine
+it can take hours to recover. The `Live site check` workflow runs the same
 check on GitHub by hand.
 
 ## Releases
