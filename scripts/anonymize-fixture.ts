@@ -15,7 +15,7 @@
 import type { AnyNode } from "domhandler";
 
 import * as cheerio from "cheerio";
-import { isTag, isText } from "domhandler";
+import { isComment, isTag, isText } from "domhandler";
 import { readFile, writeFile } from "node:fs/promises";
 
 type PageType = "catalog" | "chapter" | "info" | "volume";
@@ -44,10 +44,12 @@ export function anonymize(html: string, type: PageType): string {
   $('meta[name="keywords"], meta[name="description"]').attr("content", "");
   $("meta[property]").each((index, element) => {
     const property = $(element).attr("property") ?? "";
-    if (!/image|url/.test(property))
+    // The status is one of a few fixed words, not text from the novel.
+    if (!/image|url|:status$/.test(property))
       $(element).attr("content", `Meta ${pad(index + 1)}`);
   });
   $("[alt], [title]").removeAttr("alt").removeAttr("title");
+  anonymizeHiddenText($);
 
   if (type === "chapter") {
     const content = $("#acontent").first();
@@ -113,6 +115,48 @@ export function anonymize(html: string, type: PageType): string {
       return `${open}${replaced}${close}`;
     },
   );
+}
+
+/**
+ * Names also hide outside text nodes: in comments, in inline scripts and in
+ * attributes such as links to `/author/<name>`. Everything written in CJK
+ * there is replaced, plain or percent-encoded, except what the parsers and
+ * ReadParams handling need.
+ */
+function anonymizeHiddenText($: cheerio.CheerioAPI): void {
+  const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+  const encoded = /(?:%[89a-f][0-9a-f])+/gi;
+  $("*")
+    .contents()
+    .each((_, node) => {
+      if (isComment(node)) $(node).remove();
+    });
+  $("script").each((_, element) => {
+    const script = $(element);
+    const source = script.text();
+    if (cjk.test(source) && !/var\s+ReadParams\s*=/.test(source))
+      script.text("/* removed */");
+  });
+  $("*").each((_, element) => {
+    if (!isTag(element)) return;
+    for (const { name, value } of element.attributes) {
+      if (/:status$/.test($(element).attr("property") ?? "")) continue;
+      const plain = value.replace(encoded, "placeholder");
+      if (cjk.test(plain)) {
+        $(element).attr(
+          name,
+          /^(?:href|src|data-src)$/.test(name) || /^https?:/.test(plain)
+            ? plain.replace(
+                new RegExp(`(?:${cjk.source})+`, "gu"),
+                "placeholder",
+              )
+            : "Placeholder",
+        );
+      } else if (plain !== value) {
+        $(element).attr(name, plain);
+      }
+    }
+  });
 }
 
 if (import.meta.main) {
