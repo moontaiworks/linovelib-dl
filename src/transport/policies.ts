@@ -15,9 +15,15 @@ const shared = {
 } satisfies Partial<PacingPolicy>;
 
 /**
- * Starting points for the adaptive pacing. The text host's values are a
- * conservative guess until the limit is measured on a real machine; every
- * machine then keeps its own learned safe interval in the cache.
+ * Starting points for the adaptive pacing; every machine then keeps its own
+ * learned safe interval in the cache.
+ *
+ * - Image host: measured on its own on 2026-12-23, not yet confirmed by
+ *   downloading a whole volume with its text. It serves about 12 illustrations per 10
+ *   seconds and answers the next one with HTTP 429 and `retry-after: 10`; 900 ms
+ *   was still limited after a minute, 950 ms was not for 190 requests in a row.
+ *   The adaptation must not go below that, so both values are the same.
+ * - Text host: provisional; its limit has not been measured.
  */
 export const DEFAULT_POLICIES: Record<string, PacingPolicy> & {
   "*": PacingPolicy;
@@ -30,9 +36,9 @@ export const DEFAULT_POLICIES: Record<string, PacingPolicy> & {
   },
   [IMAGE_HOST]: {
     ...shared,
-    initialIntervalMs: 200,
+    initialIntervalMs: 950,
     maxIntervalMs: 5_000,
-    minIntervalMs: 50,
+    minIntervalMs: 950,
   },
   [TEXT_HOST]: {
     ...shared,

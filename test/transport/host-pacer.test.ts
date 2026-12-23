@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PacingPolicy } from "../../src/transport/host-pacer.ts";
 
 import { HostPacer } from "../../src/transport/host-pacer.ts";
+import { DEFAULT_POLICIES, IMAGE_HOST } from "../../src/transport/policies.ts";
 import { VirtualClock } from "../helpers/clock.ts";
 
 const POLICY: PacingPolicy = {
@@ -114,5 +115,32 @@ describe("HostPacer", () => {
     for (let i = 0; i < 10; i++) p.reportOk();
     p.reportThrottled();
     expect(p.state.intervalMs).toBe(2000);
+  });
+});
+
+describe("DEFAULT_POLICIES", () => {
+  it("never asks the image host for more than it serves in 10 seconds", async () => {
+    const clock = new VirtualClock();
+    const pacer = new HostPacer(IMAGE_HOST, DEFAULT_POLICIES[IMAGE_HOST]!, {
+      // A cache from an older version may have learned a faster interval.
+      learnedIntervalMs: 50,
+      now: clock.nowFn,
+      sleep: clock.sleep,
+    });
+    const starts: number[] = [];
+    for (let i = 0; i < 200; i++) {
+      await pacer.schedule(() => {
+        starts.push(clock.now);
+        return Promise.resolve();
+      });
+      pacer.reportOk();
+    }
+    const busiest = Math.max(
+      ...starts.map(
+        (from) =>
+          starts.filter((at) => at >= from && at < from + 10_000).length,
+      ),
+    );
+    expect(busiest).toBeLessThan(12);
   });
 });
