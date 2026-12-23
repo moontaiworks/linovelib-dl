@@ -70,6 +70,11 @@ function isChallenge(response: SiteResponse): boolean {
   if (response.headers.get("cf-mitigated")?.toLowerCase() === "challenge") {
     return true;
   }
+  // The site's own page asks for a 4-character captcha, with HTTP 200, in place
+  // of a chapter page.
+  if (/<input\b[^>]*\bname=["']search_challenge["']/i.test(response.body)) {
+    return true;
+  }
   if (
     response.status !== 403 &&
     response.status !== 503 &&

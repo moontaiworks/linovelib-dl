@@ -15,6 +15,7 @@ import {
 import { downloadBook } from "../../src/pipeline/download.ts";
 import { getBookOverview } from "../../src/pipeline/overview.ts";
 import { VirtualClock } from "../helpers/clock.ts";
+import { fixture } from "../helpers/fixtures.ts";
 import { SAMPLE_BOOK, sampleSite } from "../helpers/sample-book.ts";
 
 let dir: string;
@@ -202,6 +203,32 @@ describe("downloadBook", () => {
     );
     await expect(downloadBook(options(site))).rejects.toBeInstanceOf(
       SiteRefusedError,
+    );
+  });
+
+  it("stops at the site's captcha page without retrying and keeps what it has", async () => {
+    const captcha = await fixture("challenge/reader-captcha.html");
+    const site = await sampleSite();
+    let blocked = true;
+    site.override((url) =>
+      blocked && url.pathname === "/novel/9001/102_2.html"
+        ? new Response(captcha, { headers: { "content-type": "text/html" } })
+        : undefined,
+    );
+    await expect(downloadBook(options(site))).rejects.toBeInstanceOf(
+      SiteRefusedError,
+    );
+    expect(chapterRequests(site)).toEqual([
+      "https://tw.linovelib.com/novel/9001/101.html",
+      "https://tw.linovelib.com/novel/9001/102.html",
+      "https://tw.linovelib.com/novel/9001/102_2.html",
+    ]);
+
+    blocked = false;
+    site.requests.length = 0;
+    await downloadBook(options(site));
+    expect(chapterRequests(site)[0]).toBe(
+      "https://tw.linovelib.com/novel/9001/102_2.html",
     );
   });
 

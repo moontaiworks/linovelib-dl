@@ -184,6 +184,12 @@ describe("classifyResponse", () => {
     ).toBe("unsupportedClient");
   });
 
+  it("recognises the site's own captcha page, served with HTTP 200", async () => {
+    const page = response(await fixture("challenge/reader-captcha.html"));
+    expect(classifyResponse(page, "chapter")).toBe("challenge");
+    expect(classifyResponse(page, "other")).toBe("challenge");
+  });
+
   it("recognises verification pages and missing pages", () => {
     expect(
       classifyResponse(
