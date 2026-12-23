@@ -49,17 +49,34 @@ CI never talks to the site. On a machine that can reach it:
 
 ```sh
 pnpm live:check <book> [volumes]
-node scripts/measure-pacing.ts <book>
-node scripts/measure-pacing.ts <book> --host image --cache-dir <dir>
+node scripts/measure-pacing.ts <book> 3000 100 --min 402
+node scripts/measure-pacing.ts <book> 3000 100 --min 402 --host image --cache-dir <dir>
 ```
 
-`live:check` downloads into a temporary cache and validates the result.
+`live:check` downloads into a temporary, empty cache with the default pacing and
+validates the result. It fails at the first throttled response. Its JSON output
+shows how many requests each host got and how far apart they were.
+
 `measure-pacing.ts` finds how fast the text host or the image host can be asked
 before it starts limiting requests; its result sets the defaults in
-`src/transport/policies.ts`. With `--cache-dir` it reuses the catalog and the
-image list of an earlier download. Run it last: once the site limits a machine
-it can take hours to recover. The `Live site check` workflow runs the same
-check on GitHub by hand.
+`src/transport/policies.ts`. The commands above go from 3000 ms down to 402 ms
+in 10 steps of 100 requests: at most 1,000 requests (and one for the catalog) in
+about 23 minutes. The run stops at the first truncated or verification page and
+prints what it measured so far as JSON on stdout; to go on later, pass the
+interval it stopped at instead of 3000. With `--cache-dir` it keeps and reuses
+the catalog, and reuses the image list of an earlier download, which the image
+host needs. Run it last: once the site limits a machine it can take hours to
+recover.
+
+Both scripts can go through a SOCKS5 proxy with Node.js 26:
+
+```sh
+NODE_USE_ENV_PROXY=1 HTTPS_PROXY=socks5://127.0.0.1:1080 pnpm live:check <book>
+```
+
+Requests fail when the proxy is down; they never go out directly.
+
+The `Live site check` workflow runs the same check on GitHub by hand.
 
 ## Releases
 
