@@ -8,7 +8,7 @@
  * EPUBCheck unpacked in .epubcheck/) the EPUB files are validated too.
  */
 import { execFile } from "node:child_process";
-import { mkdtemp, readdir } from "node:fs/promises";
+import { copyFile, mkdtemp, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -53,13 +53,25 @@ const jar =
     .map((entry) => join(import.meta.dirname, "..", ".epubcheck", entry))[0];
 if (jar) {
   for (const volume of result.volumes) {
-    const { stdout } = await promisify(execFile)("java", [
-      "-jar",
-      jar,
-      volume.path,
-    ]).catch((error: { stdout: string }) => error);
-    process.stdout.write(
-      `${stdout.split("\n").find((line) => /No errors|Messages:/.test(line)) ?? stdout}\n`,
-    );
+    // Java cannot open a file with a Chinese name under a POSIX locale, and
+    // EPUBCheck then still reports "0 errors", so check a plainly named copy
+    // and trust the exit code instead of the summary.
+    const copy = join(dir, `volume-${volume.volumeId}.epub`);
+    await copyFile(volume.path, copy);
+    try {
+      await promisify(execFile)("java", [
+        "-jar",
+        jar,
+        "--failonwarnings",
+        copy,
+      ]);
+      process.stdout.write(`EPUBCheck passed: ${volume.path}\n`);
+    } catch (error) {
+      const output = error as { stderr?: string; stdout?: string };
+      process.stderr.write(
+        `EPUBCheck failed: ${volume.path}\n${output.stdout ?? ""}${output.stderr ?? String(error)}\n`,
+      );
+      process.exitCode = 1;
+    }
   }
 }
