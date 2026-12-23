@@ -7,13 +7,16 @@
  *
  *   --host text|image   the host to measure (default: text)
  *   --cache-dir <dir>   reuse the catalog and image list of an earlier download
- *                       instead of asking the site for them
+ *                       instead of asking the site for them; needed for the
+ *                       image host
  *   --min <ms>          stop after this interval (default: 50)
  *
- * Asks for chapter pages, or for illustrations and covers, at a fixed interval,
- * shortening the interval by 20% after each step of requests. Stops at the
- * first response that is not what was asked for: a truncated page, any HTTP
- * error, a dropped connection, or an image that differs from the cached copy.
+ * Asks for chapter pages, or for illustrations, at a fixed interval, shortening
+ * the interval by 20% after each step of requests. Stops at the first response
+ * that is not what was asked for: a truncated page, any HTTP error, a dropped
+ * connection, or an image that differs from the cached copy. A limit that counts
+ * requests over a time window can take minutes to show: confirm a candidate with
+ * one long step (startMs and --min set to it, 200 requests or more).
  * Nothing is retried. Progress goes to stderr; stdout gets one JSON document
  * with the last interval that worked and the response that ended the run.
  */
@@ -148,6 +151,15 @@ export function imageProblem(
     : `${kind}; ${describeResponse(response, Buffer.from(response.body).toString("latin1"))}`;
 }
 
+/**
+ * The stored images that are not volume covers. The image host limits
+ * illustrations but not covers, so mixing them in would hide the limit.
+ */
+export function illustrationUrls(catalog: Catalog, stored: string[]): string[] {
+  const covers = new Set(catalog.volumes.map((volume) => volume.coverUrl));
+  return stored.filter((url) => !covers.has(url));
+}
+
 function describeResponse(
   response: TransportResponse<unknown>,
   body: string,
@@ -213,10 +225,7 @@ async function main(): Promise<void> {
   const urls = [
     ...new Set(
       image
-        ? [
-            ...catalog.volumes.flatMap((volume) => volume.coverUrl ?? []),
-            ...(store?.imageUrls() ?? []),
-          ]
+        ? illustrationUrls(catalog, store?.imageUrls() ?? [])
         : catalog.volumes.flatMap((volume) =>
             volume.chapters.flatMap((chapter) =>
               chapter.kind === "resolved" ? [chapter.url] : [],
@@ -225,7 +234,10 @@ async function main(): Promise<void> {
     ),
   ].filter((url) => new URL(url).host === host);
   if (urls.length === 0) {
-    process.stderr.write(`book ${bookId} has nothing on ${host} to ask for\n`);
+    process.stderr.write(
+      `book ${bookId} has nothing on ${host} to ask for` +
+        `${image ? "; download a volume with illustrations first and pass its --cache-dir" : ""}\n`,
+    );
     process.exit(1);
   }
 

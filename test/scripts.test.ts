@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { anonymize } from "../scripts/anonymize-fixture.ts";
 import {
   chapterProblem,
+  illustrationUrls,
   imageProblem,
   measure,
 } from "../scripts/measure-pacing.ts";
@@ -119,6 +120,27 @@ describe("measure-pacing", () => {
       urls: ["a"],
     });
     expect(result).toMatchObject({ lastSafeIntervalMs: 90, limitedBy: null });
+  });
+
+  it("asks the image host for illustrations only, not for covers", () => {
+    const catalog = {
+      bookId: "1",
+      volumes: [
+        {
+          chapters: [],
+          coverUrl: "https://img.test/cover/1.jpg",
+          title: "Volume",
+          url: "https://a.test/vol_1.html",
+          volumeId: "1",
+        },
+      ],
+    };
+    expect(
+      illustrationUrls(catalog, [
+        "https://img.test/cover/1.jpg",
+        "https://img.test/1/2.jpg",
+      ]),
+    ).toEqual(["https://img.test/1/2.jpg"]);
   });
 
   it("recognises truncated pages and images that are not the real ones", async () => {
