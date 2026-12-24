@@ -351,6 +351,55 @@ describe("measure-pacing on the text host", () => {
     }
   });
 
+  it("stays at one interval for 150 different pages, the chosen chapters first", async () => {
+    const site = await sampleSite({
+      bookId: "9001",
+      volumes: [
+        {
+          chapters: Array.from({ length: 80 }, (_, index) => ({
+            id: String(1001 + index),
+            pages: [{ paragraphs: 3 }, { paragraphs: 3 }],
+            unresolvedInCatalog: index === 4,
+          })),
+          id: "100",
+        },
+      ],
+    });
+    const clock = new VirtualClock();
+    const starts: number[] = [];
+    const report = await run({
+      bookId: "9001",
+      fetch: (input, init) => {
+        starts.push(clock.now);
+        return site.fetch(input, init);
+      },
+      first: ["1005", "1003"],
+      host: "text",
+      log: () => undefined,
+      minMs: 6000,
+      now: clock.nowFn,
+      requestsPerStep: 150,
+      sleep: clock.sleep,
+      startMs: 6000,
+    });
+    expect(report).toMatchObject({
+      steps: [{ complete: true, intervalMs: 6000, requests: 150 }],
+      stoppedBy: null,
+    });
+    const pages = site.requests.slice(1).map((url) => url.split("/").at(-1));
+    expect(new Set(pages).size).toBe(150);
+    expect(pages.slice(0, 6)).toEqual([
+      "1005.html",
+      "1005_2.html",
+      "1003.html",
+      "1003_2.html",
+      "1001.html",
+      "1001_2.html",
+    ]);
+    const gaps = starts.slice(1).map((at, index) => at - starts[index]!);
+    expect(new Set(gaps)).toEqual(new Set([6000]));
+  });
+
   it("keeps the finished steps when interrupted", async () => {
     let checks = 0;
     const { report } = await measureText({ stopped: () => ++checks > 120 });

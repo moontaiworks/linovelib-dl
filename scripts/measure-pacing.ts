@@ -10,14 +10,18 @@
  *                       instead of asking the site for them, and keep the
  *                       catalog there; needed for the image host
  *   --min <ms>          stop after this interval (default: 50)
+ *   --first <ids>       ask for these chapters first, in this order (chapter ids
+ *                       separated by commas; text host only)
  *
  * Asks for chapter pages, or for illustrations, at a fixed interval, shortening
  * the interval by 20% after each step of requests. Stops at the first response
  * that is not what was asked for: a truncated page, a verification page, any
  * HTTP error, a dropped connection, or an image that differs from the cached
- * copy. Nothing is retried. Ctrl+C stops it too. To go on from the step that was
- * stopped, pass its interval as startMs. To check whether the site answers
- * again, ask for one page: requestsPerStep 1, with --min set to startMs.
+ * copy. Chapters are asked for page by page, like a download does. Nothing is
+ * retried. Ctrl+C stops it too. To stay at one interval, set --min to startMs. To
+ * go on from the step that was stopped, pass its interval as startMs. To check
+ * whether the site answers again, ask for one page: requestsPerStep 1, with --min
+ * set to startMs.
  *
  * Progress goes to stderr, starting with the largest number of requests the run
  * can send and how long that takes. However the run ends, stdout gets one JSON
@@ -47,11 +51,16 @@ import {
 } from "../src/errors.ts";
 import { inspectPage, sniffImage } from "../src/pipeline/site-client.ts";
 import { parseCatalog } from "../src/site/catalog.ts";
+import { parseReadParams } from "../src/site/chapter-page.ts";
 import {
   catalogUrl,
+  chapterIdFromUrl,
   IMAGE_REFERER,
+  isNavigableHref,
+  pageNumberFromUrl,
   parseBookId,
   READER_COOKIE,
+  SITE_ORIGIN,
 } from "../src/site/urls.ts";
 import { BookStore } from "../src/store/book-store.ts";
 import { sha256 } from "../src/store/machine-store.ts";
@@ -222,6 +231,35 @@ export function illustrationUrls(catalog: Catalog, stored: string[]): string[] {
   return stored.filter((url) => !covers.has(url));
 }
 
+/**
+ * The first page of every chapter in reading order, the `first` ones up front.
+ * Those may be chapters the catalog shows without a link.
+ */
+export function chapterUrls(catalog: Catalog, first: string[]): string[] {
+  const listed = catalog.volumes.flatMap((volume) =>
+    volume.chapters.flatMap((chapter) =>
+      chapter.kind === "resolved" ? [chapter.url] : [],
+    ),
+  );
+  return [
+    ...first.map(
+      (id) => new URL(`/novel/${catalog.bookId}/${id}.html`, SITE_ORIGIN).href,
+    ),
+    ...listed,
+  ];
+}
+
+/** The next page of the same chapter, or `undefined` on its last page. */
+export function nextPageUrl(html: string, url: string): string | undefined {
+  const link = parseReadParams(html).url_next;
+  if (!link || !isNavigableHref(link)) return undefined;
+  const next = new URL(link, url).href;
+  return chapterIdFromUrl(next) === chapterIdFromUrl(url) &&
+    pageNumberFromUrl(next) > pageNumberFromUrl(url)
+    ? next
+    : undefined;
+}
+
 function describeResponse(
   response: TransportResponse<unknown>,
   body: string,
@@ -240,6 +278,8 @@ export interface RunOptions {
   bookId: string;
   cacheDir?: string | undefined;
   fetch?: typeof fetch;
+  /** Chapters to ask for before the others, by id. */
+  first?: string[];
   host: "image" | "text";
   /** Receives progress lines. */
   log: (line: string) => void;
@@ -342,11 +382,7 @@ export async function run(options: RunOptions): Promise<Report> {
     ...new Set(
       image
         ? illustrationUrls(catalog, store?.imageUrls() ?? [])
-        : catalog.volumes.flatMap((volume) =>
-            volume.chapters.flatMap((chapter) =>
-              chapter.kind === "resolved" ? [chapter.url] : [],
-            ),
-          ),
+        : chapterUrls(catalog, options.first ?? []),
     ),
   ].filter((url) => new URL(url).host === host);
   if (urls.length === 0) {
@@ -400,9 +436,13 @@ export async function run(options: RunOptions): Promise<Report> {
       totalRequests++;
       try {
         if (!image) {
-          return chapterProblem(
-            await transport.getText(url, accept(pageHeaders)),
-          );
+          const response = await transport.getText(url, accept(pageHeaders));
+          const problem = chapterProblem(response);
+          const next = problem ? undefined : nextPageUrl(response.body, url);
+          // Ask for the rest of the chapter before the next one.
+          if (next && !urls.includes(next))
+            urls.splice(urls.indexOf(url) + 1, 0, next);
+          return problem;
         }
         const record = store?.image(url);
         return imageProblem(
@@ -413,7 +453,7 @@ export async function run(options: RunOptions): Promise<Report> {
           record?.status === "ok" ? record.file.split(".")[0] : undefined,
         );
       } catch (error) {
-        if (error instanceof RequestError)
+        if (error instanceof LinovelibError)
           return { detail: error.message, kind: "failed" };
         throw error;
       }
@@ -441,6 +481,7 @@ async function main(): Promise<void> {
     allowPositionals: true,
     options: {
       "cache-dir": { type: "string" },
+      first: { type: "string" },
       host: { default: "text", type: "string" },
       min: { default: "50", type: "string" },
     },
@@ -450,11 +491,13 @@ async function main(): Promise<void> {
   if (
     !book ||
     (host !== "image" && host !== "text") ||
+    (values.first !== undefined && !/^\d+(,\d+)*$/.test(values.first)) ||
     ![start, perStep, values.min].every((value) => /^[1-9]\d*$/.test(value))
   ) {
     process.stderr.write(
       "usage: node scripts/measure-pacing.ts <book> [startMs] [requestsPerStep]\n" +
-        "         [--host text|image] [--cache-dir <dir>] [--min <ms>]\n",
+        "         [--host text|image] [--cache-dir <dir>] [--min <ms>]\n" +
+        "         [--first <chapter id,...>]\n",
     );
     process.exit(2);
   }
@@ -468,6 +511,7 @@ async function main(): Promise<void> {
     const report = await run({
       bookId: parseBookId(book),
       cacheDir: values["cache-dir"],
+      ...(values.first ? { first: values.first.split(",") } : {}),
       host,
       log: (line) => process.stderr.write(`${line}\n`),
       minMs: Number(values.min),
