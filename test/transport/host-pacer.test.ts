@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { PacingPolicy } from "../../src/transport/host-pacer.ts";
 
 import { HostPacer } from "../../src/transport/host-pacer.ts";
-import { DEFAULT_POLICIES, IMAGE_HOST } from "../../src/transport/policies.ts";
+import {
+  DEFAULT_POLICIES,
+  IMAGE_HOST,
+  TEXT_HOST,
+} from "../../src/transport/policies.ts";
 import { VirtualClock } from "../helpers/clock.ts";
 
 const POLICY: PacingPolicy = {
@@ -143,4 +147,26 @@ describe("DEFAULT_POLICIES", () => {
     );
     expect(busiest).toBeLessThan(12);
   });
+
+  it.each([undefined, 150])(
+    "never asks the text host faster than every 3 seconds (learned: %s)",
+    async (learnedIntervalMs) => {
+      const clock = new VirtualClock();
+      const pacer = new HostPacer(TEXT_HOST, DEFAULT_POLICIES[TEXT_HOST]!, {
+        learnedIntervalMs,
+        now: clock.nowFn,
+        sleep: clock.sleep,
+      });
+      const starts: number[] = [];
+      for (let i = 0; i < 50; i++) {
+        await pacer.schedule(() => {
+          starts.push(clock.now);
+          return Promise.resolve();
+        });
+        pacer.reportOk();
+      }
+      const gaps = starts.slice(1).map((at, index) => at - starts[index]!);
+      expect(new Set(gaps)).toEqual(new Set([3000]));
+    },
+  );
 });

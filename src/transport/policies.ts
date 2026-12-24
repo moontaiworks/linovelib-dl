@@ -23,7 +23,11 @@ const shared = {
  *   seconds and answers the next one with HTTP 429 and `retry-after: 10`; 900 ms
  *   was still limited after a minute, 950 ms was not for 190 requests in a row.
  *   The adaptation must not go below that, so both values are the same.
- * - Text host: provisional; its limit has not been measured.
+ * - Text host: provisional, not confirmed by downloading a whole volume. Its
+ *   limit is not known: at a fixed 3000 ms the site answered with a verification
+ *   page after about 51, 76 and 89 chapter pages in three runs, so a download of
+ *   several volumes may still be stopped. Both values are the same so that the
+ *   adaptation never goes faster than what was tried.
  */
 export const DEFAULT_POLICIES: Record<string, PacingPolicy> & {
   "*": PacingPolicy;
@@ -42,8 +46,8 @@ export const DEFAULT_POLICIES: Record<string, PacingPolicy> & {
   },
   [TEXT_HOST]: {
     ...shared,
-    initialIntervalMs: 600,
+    initialIntervalMs: 3_000,
     maxIntervalMs: 15_000,
-    minIntervalMs: 150,
+    minIntervalMs: 3_000,
   },
 };
